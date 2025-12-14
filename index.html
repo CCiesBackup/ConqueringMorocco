@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Barcelona → Dakar Expedition Overview</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-alt: #020617;
+      --card: #020617;
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.2);
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --border-subtle: #1f2937;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #020617 45%, #000 100%);
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      margin: 0 0 0.4rem;
+      letter-spacing: 0.03em;
+    }
+
+    header p {
+      margin: 0.15rem 0;
+      color: var(--text-muted);
+      font-size: 0.98rem;
+    }
+
+    .tagline {
+      margin-top: 0.6rem;
+      color: var(--accent);
+      font-size: 0.95rem;
+      font-style: italic;
+    }
+
+    .map-wrapper {
+      margin: 1.5rem 0 2rem;
+      border-radius: 1rem;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      background: var(--bg-alt);
+    }
+
+    #map { height: 480px; width: 100%; }
+
+    .map-caption {
+      padding: 0.75rem 1rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      background: linear-gradient(to right, #020617, #0b1120);
+    }
+
+    .stages-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    @media (min-width: 900px) {
+      .stages-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stage-card {
+      background: radial-gradient(circle at top left, #111827, #020617 55%);
+      border-radius: 1rem;
+      padding: 1rem 1.1rem 1.1rem;
+      border: 1px solid var(--border-subtle);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.12), transparent 55%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .stage-inner { position: relative; z-index: 1; }
+
+    .stage-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .stage-number {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+    }
+
+    .stage-title { font-size: 1.1rem; font-weight: 600; }
+
+    .stage-meta {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .stage-section-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      margin-top: 0.55rem;
+      margin-bottom: 0.15rem;
+    }
+
+    .stage-text {
+      font-size: 0.92rem;
+      color: #d1d5db;
+      margin: 0.1rem 0;
+    }
+
+    .stage-text ul {
+      margin: 0.1rem 0 0.4rem 1.1rem;
+      padding: 0;
+      font-size: 0.9rem;
+    }
+
+    .stage-text li { margin-bottom: 0.12rem; }
+
+    .stage-tags {
+      margin-top: 0.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .stage-tag {
+      font-size: 0.78rem;
+      padding: 0.1rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+    }
+
+    .route-label { font-weight: 500; color: #f97316; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    footer {
+      margin-top: 2.5rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>Barcelona → Dakar Expedition</h1>
+      <p>3-week overland route with a lighter Morocco segment and more time in Mauritania & Senegal.</p>
+      <p>
+        Focus: borders, water, climate, colonial legacies, and real contact with people rather than mass tourism.
+      </p>
+      <p class="tagline">
+        An expedition for two intellectuals who prefer notebooks and tea to selfies and bars.
+      </p>
+    </header>
+
+    <div class="map-wrapper">
+      <div id="map"></div>
+      <div class="map-caption">
+        Markers show main stages with their planned days; the polyline approximates the real route:
+        coastal ferry from Barcelona to Tangier, a trimmed path through Morocco (including Skoura and Laayoune),
+        along the Atlantic Sahara into Mauritania and a longer, slower finish in Senegal.
+        <br><br>
+        Bonus: Fez ↔ Meknes are shown in a different color as a separate February mini-trip.
+      </div>
+    </div>
+
+    <section class="stages-grid">
+      <!-- Stage 1 -->
+      <article class="stage-card">
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="stage-number">Stage 1</div>
+            <div class="stage-title">Days 1–2 · Barcelona + Ferry Crossing</div>
+          </div>
+          <div class="stage-meta">
+            Port city · Mediterranean → Atlantic corridor
+          </div>
+
+          <p class="stage-section-label">Why it matters</p>
+          <div class="stage-text">
+            <ul>
+              <li>See how goods and people actually move between Europe and North Africa.</li>
+              <li>Slow mental transition from daily life into “expedition” rhythm.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Challenges</p>
+          <div class="stage-text">
+            <ul>
+              <li>24+ hours in a confined space with noise and limited privacy.</li>
+              <li>Avoid turning it into Netflix + scrolling instead of observation.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Social contact ideas</p>
+          <div class="stage-text">
+            <ul>
+              <li>Pick one corner in the cafeteria and “own” it for a few hours.</li>
+              <li>Ask truck drivers or families how often they do this route and why.</li>
+              <li>Map a few personal routes: where they started, where they are going, why now.</li>
+            </ul>
+          </div>
+
+          <div class="stage-tags">
+            <span class="stage-tag">Port & migration</span>
+            <span class="stage-tag">Ferry ethnography</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 2 -->
+      <article class="stage-card">
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="stage-number">Stage 2</div>
+            <div class="stage-title">Days 3–4 · Tangier (with optional Tétouan)</div>
+          </div>
+          <div class="stage-meta">
+            Northern Morocco · Border city · Andalusian echoes
+          </div>
+
+          <p class="stage-section-label">Why it matters</p>
+          <div class="stage-text">
+            <ul>
+              <li>Tangier is a threshold between EU and Maghreb, historically and now.</li>
+              <li>Optional half-day to Tétouan: denser Andalusian influence, less port energy.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Challenges</p>
+          <div class="stage-text">
+            <ul>
+              <li>Not getting stuck only in touristy medina streets and viewpoints.</li>
+              <li>Navigating noise, traffic and offers without becoming hostile to everyone.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Social contact ideas</p>
+          <div class="stage-text">
+            <ul>
+              <li>Choose one non-fancy café and return at the same hour both days.</li>
+              <li>Ask staff which neighborhood has changed the most in their lifetime.</li>
+              <li>In a bookshop, ask for one local author “to understand Tangier better”.</li>
+            </ul>
+          </div>
+
+          <div class="stage-tags">
+            <span class="stage-tag">Border culture</span>
+            <span class="stage-tag">Port city</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 3 -->
+      <article class="stage-card">
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="stage-number">Stage 3</div>
+            <div class="stage-title">Days 5–6 · Moulay-Bousselham & Rabat</div>
+          </div>
+          <div class="stage-meta">
+            Lagoon · Fishing town · Political capital
+          </div>
+
+          <p class="stage-section-label">Why it matters</p>
+          <div class="stage-text">
+            <ul>
+              <li>Moulay-Bousselham: birds, fish, tourism and climate in one lagoon.</li>
+              <li>Rabat: how the state presents itself through architecture and order.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Challenges</p>
+          <div class="stage-text">
+            <ul>
+              <li>Switching from very small town tempo to capital city institutions.</li>
+              <li>Keeping focus on people and structures, not just “sights”.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Social contact ideas</p>
+          <div class="stage-text">
+            <ul>
+              <li>Pay for a short boat ride and ask the boatman how the lagoon changed.</li>
+              <li>In Rabat, visit a small bookstore near the university, ask for modern Moroccan writers.</li>
+              <li>Note one story in each place that connects water and livelihood.</li>
+            </ul>
+          </div>
+
+          <div class="stage-tags">
+            <span class="stage-tag route-label">Route: Tangier → Moulay-Bousselham → Rabat</span>
+            <span class="stage-tag">Lagoon ecology</span>
+            <span class="stage-tag">Capital city</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 4 -->
+      <article class="stage-card">
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="stage-number">Stage 4</div>
+            <div class="stage-title">Days 7–8 · Bin el Ouidane, Skoura Oasis + the way to Western Sahara</div>
+          </div>
+          <div class="stage-meta">
+            Interior Morocco · Dam · Oasis agriculture
+          </div>
+
+          <p class="stage-section-label">Why it matters</p>
+          <div class="stage-text">
+            <ul>
+              <li>Bin el Ouidane: dam, reservoir, electricity and irrigation in one place.</li>
+              <li>Skoura: classic palm-oasis with kasbahs and layered water management.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Challenges</p>
+          <div class="stage-text">
+            <ul>
+              <li>Longer road transfers and fewer “big” attractions to entertain you.</li>
+              <li>Reading subtle details: canals, fields, building styles, not just scenery.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Social contact ideas</p>
+          <div class="stage-text">
+            <ul>
+              <li>Draw a simple map of the water system and ask locals if you got it right.</li>
+              <li>In Skoura, ask one farmer or guesthouse host how rainfall and crops changed.</li>
+              <li>Compare how people in dam area vs. oasis talk about water and future.</li>
+            </ul>
+          </div>
+
+          <div class="stage-tags">
+            <span class="stage-tag route-label">Route: Rabat → Bin el Ouidane → Skoura</span>
+            <span class="stage-tag">Water & energy</span>
+            <span class="stage-tag">Oasis system</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 5 -->
+      <article class="stage-card">
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="stage-number">Stage 5</div>
+            <div class="stage-title">Days 9–11 · Atlantic Sahara: Skoura → Laayoune → Dakhla</div>
+          </div>
+          <div class="stage-meta">
+            Long coastal road · Sparse towns · Checkpoints
+          </div>
+
+          <p class="stage-section-label">Why it matters</p>
+          <div class="stage-text">
+            <ul>
+              <li>See how a state controls a distant, sensitive region along a single road.</li>
+              <li>Experience distance and emptiness as part of political geography.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Challenges</p>
+          <div class="stage-text">
+            <ul>
+              <li>Very long days in buses or shared taxis; few places to stop by choice.</li>
+              <li>Repetitive landscape can kill attention if you let it.</li>
+              <li>Frequent checkpoints, ID checks, mild bureaucracy fatigue.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Social contact ideas</p>
+          <div class="stage-text">
+            <ul>
+              <li>On each long ride, ask at least one fellow passenger about their usual route.</li>
+              <li>Note every town or checkpoint name and how people describe it (“good”, “boring”, “dangerous”).</li>
+              <li>In Laayoune or Dakhla, talk with someone running a small shop about where their goods come from.</li>
+            </ul>
+          </div>
+
+          <div class="stage-tags">
+            <span class="stage-tag route-label">Route: Skoura → Laayoune → Dakhla</span>
+            <span class="stage-tag">Periphery & control</span>
+            <span class="stage-tag">Road ethnography</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 6 -->
+      <article class="stage-card">
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="stage-number">Stage 6</div>
+            <div class="stage-title">Days 12–14 · Mauritania: Nouadhibou & Nouakchott</div>
+          </div>
+          <div class="stage-meta">
+            Desert capital · Fishing coast · Urban growth
+          </div>
+
+          <p class="stage-section-label">Why it matters</p>
+          <div class="stage-text">
+            <ul>
+              <li>Border at Guerguerat → real taste of paperwork and waiting as part of geography.</li>
+              <li>Nouakchott: fast-growing desert city balanced between ocean and sand.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Challenges</p>
+          <div class="stage-text">
+            <ul>
+              <li>Basic infrastructure; need to be more deliberate with where you walk and eat.</li>
+              <li>Heat, dust and longer distances inside the city itself.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Social contact ideas</p>
+          <div class="stage-text">
+            <ul>
+              <li>At a fishing beach, quietly watch first, then ask one worker how the sea has changed.</li>
+              <li>Use one regular tea place or simple restaurant as “your spot” for two evenings.</li>
+              <li>Ask a driver or hotel staff how Nouakchott looked 10–20 years ago.</li>
+            </ul>
+          </div>
+
+          <div class="stage-tags">
+            <span class="stage-tag route-label">Route: Dakhla → Nouadhibou → Nouakchott</span>
+            <span class="stage-tag">Desert urbanization</span>
+            <span class="stage-tag">Fishing & climate</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 7 -->
+      <article class="stage-card">
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="stage-number">Stage 7</div>
+            <div class="stage-title">Days 15–17 · Senegal River & Saint-Louis</div>
+          </div>
+          <div class="stage-meta">
+            River border · Colonial city · Climate risk
+          </div>
+
+          <p class="stage-section-label">Why it matters</p>
+          <div class="stage-text">
+            <ul>
+              <li>Transition from desert to river valley and Atlantic coast.</li>
+              <li>Saint-Louis: beautiful, fragile city on the front line of sea-level rise.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Challenges</p>
+          <div class="stage-text">
+            <ul>
+              <li>Humidity and heat after drier regions.</li>
+              <li>Emotionally heavy mix of beauty, poverty and erosion.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Social contact ideas</p>
+          <div class="stage-text">
+            <ul>
+              <li>Walk both the historic island and fishing areas like Guet-Ndar at unhurried pace.</li>
+              <li>Ask residents which streets now flood more than “before” and why.</li>
+              <li>Use one neighborhood café as a daily anchor; let repeated presence do the work.</li>
+            </ul>
+          </div>
+
+          <div class="stage-tags">
+            <span class="stage-tag route-label">Route: Nouakchott → Diama → Saint-Louis</span>
+            <span class="stage-tag">River & border</span>
+            <span class="stage-tag">Sea-level rise</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Stage 8 -->
+      <article class="stage-card">
+        <div class="stage-inner">
+          <div class="stage-header">
+            <div class="stage-number">Stage 8</div>
+            <div class="stage-title">Days 18–20 · Dakar, Gorée & Everyday Neighborhoods</div>
+          </div>
+          <div class="stage-meta">
+            Cultural hub · Memory · Synthesis
+          </div>
+
+          <p class="stage-section-label">Why it matters</p>
+          <div class="stage-text">
+            <ul>
+              <li>Dakar concentrates politics, art, religion and diasporic links.</li>
+              <li>Gorée and the House of Slaves frame the whole journey in a longer history.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Challenges</p>
+          <div class="stage-text">
+            <ul>
+              <li>Noise and density after weeks of road and smaller towns.</li>
+              <li>Temptation to do too much and finish exhausted instead of reflective.</li>
+            </ul>
+          </div>
+
+          <p class="stage-section-label">Social contact ideas</p>
+          <div class="stage-text">
+            <ul>
+              <li>Anchor yourselves in one everyday café or maquis in a non-touristy neighborhood.</li>
+              <li>Carry a book or notebook; when people comment, switch to talk about local authors or music.</li>
+              <li>Attend one public event: concert, mosque gathering nearby, university talk or art show.</li>
+              <li>Use the last evening to outline a small “field report” or zine you could later share.</li>
+            </ul>
+          </div>
+
+          <div class="stage-tags">
+            <span class="stage-tag route-label">Route: Saint-Louis → Dakar</span>
+            <span class="stage-tag">Art & politics</span>
+            <span class="stage-tag">Gorée memory</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      Approximate coordinates & routes only. Reality on the ground will be messier, slower and much more interesting than this neat map.
+    </footer>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Map init
+    const map = L.map("map");
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 10,
+      minZoom: 3,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Smaller markers: less visual screaming, same Leaflet icon.
+    const smallIcon = new L.Icon({
+      iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+      iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+      shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+      iconSize: [18, 29],
+      iconAnchor: [9, 29],
+      popupAnchor: [0, -28],
+      shadowSize: [30, 30]
+    });
+
+    // Main pins with planned days
+    const stages = [
+      { id: 1, name: "Barcelona", coords: [41.3851, 2.1734],
+        popup: "<strong>Days 1–2: Barcelona & Ferry</strong><br>Port city and departure point toward Tangier." },
+      { id: 2, name: "Tangier", coords: [35.7796, -5.8136],
+        popup: "<strong>Days 3–4: Tangier</strong><br> Adaptation; Border city between Europe and North Africa (with optional Tétouan visit)." },
+      { id: 3, name: "Moulay Bousselham", coords: [34.875, -6.3],
+        popup: "<strong>Day 5: Moulay-Bousselham</strong><br>Lagoon town with birds, fishing and small tourism." },
+      { id: 4, name: "Rabat", coords: [34.0209, -6.8416],
+        popup: "<strong>Day 6: Rabat</strong><br>Political capital and administrative face of the Moroccan state." },
+      { id: 5, name: "Bin el Ouidane, Skoura + the way to Laayoune", coords: [32.088, -6.36],
+        popup: "<strong>Days 7–8: Bin el Ouidane & Skoura</strong><br>Dam, reservoir and classic palm oasis on the way south." },
+      { id: 6, name: "Laayoune", coords: [27.1536, -13.2033],
+        popup: "<strong>Day 9: Laayoune (en route)</strong><br>Administrative center in Western Sahara along the Atlantic corridor." },
+      { id: 7, name: "Dakhla", coords: [23.722, -15.94],
+        popup: "<strong>Days 10–11: Dakhla & surroundings</strong><br>Atlantic peninsula city and staging point before Mauritania." },
+      { id: 8, name: "Nouadhibou", coords: [20.93, -17.03],
+        popup: "<strong>Day 12: Nouadhibou</strong><br>First Mauritanian stop, port and industrial node." },
+      { id: 9, name: "Nouakchott", coords: [18.0735, -15.9582],
+        popup: "<strong>Days 13–14: Nouakchott</strong><br>Desert capital with fast, uneven growth along the ocean." },
+      { id: 10, name: "Saint-Louis", coords: [16.031, -16.5],
+        popup: "<strong>Days 15–17: Saint-Louis</strong><br>Former colonial capital facing sea-level rise and erosion." },
+      { id: 11, name: "Dakar", coords: [14.7167, -17.4677],
+        popup: "<strong>Days 18–20: Dakar</strong><br>West African cultural and political hub, with Gorée as a site of memory." }
+    ];
+
+    // Main route polyline
+    const routeLatLngs = [
+      [41.3851, 2.1734],
+      [40.7, 2.0],
+      [39.5, 1.5],
+      [38.7, 0.5],
+      [37.8, -0.5],
+      [36.9, -2.0],
+      [36.7, -3.5],
+      [36.2, -5.0],
+      [35.7796, -5.8136],
+      [34.875, -6.3],
+      [34.0209, -6.8416],
+      [33.4, -6.4],
+      [32.088, -6.36],
+      [31.062, -6.55], // Skoura approx
+      [31.0, -8.5],
+      [29.0, -10.0],
+      [27.1536, -13.2033],
+      [25.5, -14.5],
+      [23.722, -15.94],
+      [22.5, -16.3],
+      [21.8, -16.8],
+      [20.93, -17.03],
+      [20.3, -16.8],
+      [19.7, -16.6],
+      [19.1, -16.4],
+      [18.6, -16.2],
+      [18.0735, -15.9582],
+      [16.7, -16.2],
+      [16.031, -16.5],
+      [15.3, -17.0],
+      [14.7167, -17.4677]
+    ];
+
+    // Add main markers
+    stages.forEach((stage) => {
+      L.marker(stage.coords, { icon: smallIcon }).addTo(map).bindPopup(stage.popup);
+    });
+
+    // Add main polyline
+    const routeLine = L.polyline(routeLatLngs, {
+      weight: 3,
+      opacity: 0.85
+    }).addTo(map);
+
+    // =========================
+    // FEBRUARY MINI-TRIP: FEZ + MEKNES (different color + one line)
+    // =========================
+    const febColor = "#38bdf8";
+
+    const fez = { name: "Fez", coords: [34.0333, -5.0000] };
+    const meknes = { name: "Meknes", coords: [33.8730, -5.5400] };
+
+    
+    const fezMarker = L.circleMarker(fez.coords, {
+      radius: 7,
+      color: febColor,
+      weight: 2,
+      fillColor: febColor,
+      fillOpacity: 0.85
+    }).addTo(map).bindPopup("<strong>February: Fez</strong><br>Extra stop (separate February segment).");
+
+    const meknesMarker = L.circleMarker(meknes.coords, {
+      radius: 7,
+      color: febColor,
+      weight: 2,
+      fillColor: febColor,
+      fillOpacity: 0.85
+    }).addTo(map).bindPopup("<strong>February: Meknes</strong><br>Extra stop (separate February segment).");
+
+    const febLine = L.polyline([fez.coords, meknes.coords], {
+      color: febColor,
+      weight: 3,
+      opacity: 0.9,
+      dashArray: "6,6"
+    }).addTo(map);
+
+    // Fit map to the whole route (main route already huge, but now also includes February pins)
+    const allBounds = L.featureGroup([routeLine, febLine, fezMarker, meknesMarker]).getBounds();
+    map.fitBounds(allBounds.pad(0.2));
+  </script>
+</body>
+</html>
